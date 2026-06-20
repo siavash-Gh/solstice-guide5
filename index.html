@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solstice on Solana — The Yield Layer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Syne:wght@700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: '#0a0f1e',
+            'navy-light': '#0f172a',
+            'navy-mid': '#131929',
+            purple: { DEFAULT: '#7C3AED', light: '#9F67FF', dark: '#5B21B6' },
+            amber: { DEFAULT: '#F59E0B', light: '#FCD34D', dark: '#D97706' },
+          },
+          fontFamily: {
+            display: ['Syne', 'sans-serif'],
+            body: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      background-color: #0a0f1e;
+      font-family: 'Inter', sans-serif;
+      color: #e2e8f0;
+      overflow-x: hidden;
+    }
+
+    /* ── Cosmic background ── */
+    .cosmic-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 80% 60% at 10% -10%, rgba(124,58,237,0.18) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 90% 110%, rgba(245,158,11,0.12) 0%, transparent 55%),
+        radial-gradient(ellipse 50% 40% at 50% 50%, rgba(124,58,237,0.06) 0%, transparent 70%),
+        #0a0f1e;
+    }
+
+    /* Star field */
+    .stars {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .star {
+      position: absolute;
+      border-radius: 50%;
+      background: white;
+      animation: twinkle var(--dur, 3s) ease-in-out infinite var(--delay, 0s);
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: var(--min-op, 0.15); transform: scale(1); }
+      50% { opacity: var(--max-op, 0.7); transform: scale(1.2); }
+    }
+
+    /* ── Navbar ── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(10, 15, 30, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(124,58,237,0.18);
+    }
+
+    /* ── Logo ── */
+    .logo-glow {
+      text-shadow: 0 0 24px rgba(124,58,237,0.7), 0 0 48px rgba(245,158,11,0.3);
+    }
+
+    /* ── Gradient text ── */
+    .grad-text {
+      background: linear-gradient(135deg, #9F67FF 0%, #F59E0B 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .grad-text-amber {
+      background: linear-gradient(135deg, #FCD34D 0%, #F59E0B 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* ── Buttons ── */
+    .btn-primary {
+      background: linear-gradient(135deg, #7C3AED, #5B21B6);
+      color: white;
+      border: 1px solid rgba(159,103,255,0.4);
+      padding: 0.6rem 1.4rem;
+      border-radius: 0.5rem;
+      font-weight: 600;
+      font-size: 0.875rem;
+      letter-spacing: 0.02em;
+      transition: all 0.25s ease;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      box-shadow: 0 0 20px rgba(124,58,237,0.3);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #9F67FF, #7C3AED);
+      box-shadow: 0 0 32px rgba(124,58,237,0.55);
+      transform: translateY(-1px);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: #e2e8f0;
+      border: 1px solid rgba(124,58,237,0.5);
+      padding: 0.6rem 1.4rem;
+      border-radius: 0.5rem;
+      font-weight: 600;
+      font-size: 0.875rem;
+      letter-spacing: 0.02em;
+      transition: all 0.25s ease;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .btn-outline:hover {
+      border-color: rgba(159,103,255,0.8);
+      background: rgba(124,58,237,0.1);
+      transform: translateY(-1px);
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #F59E0B, #D97706);
+      color: #0a0f1e;
+      border: none;
+      padding: 0.75rem 2rem;
+      border-radius: 0.5rem;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.02em;
+      transition: all 0.25s ease;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      box-shadow: 0 0 24px rgba(245,158,11,0.4);
+    }
+    .btn-amber:hover {
+      box-shadow: 0 0 40px rgba(245,158,11,0.65);
+      transform: translateY(-2px);
+      background: linear-gradient(135deg, #FCD34D, #F59E0B);
+    }
+
+    /* ── Hero ── */
+    .hero-headline {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(3rem, 8vw, 6rem);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+    }
+    .hero-sub {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: clamp(1.5rem, 4vw, 2.8rem);
+      letter-spacing: -0.01em;
+    }
+
+    /* Orbital ring decoration */
+    .orbital-ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 1px solid;
+      opacity: 0.13;
+      animation: orbit-spin var(--dur, 30s) linear infinite;
+    }
+    @keyframes orbit-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* ── About grid cards ── */
+    .about-card {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(124,58,237,0.2);
+      border-radius: 1rem;
+      padding: 1.5rem;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .about-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(124,58,237,0.06) 0%, transparent 60%);
+      border-radius: 1rem;
+    }
+    .about-card:hover {
+      border-color: rgba(124,58,237,0.5);
+      transform: translateY(-3px);
+      box-shadow: 0 8px 32px rgba(124,58,237,0.18);
+    }
+    .about-icon {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1rem;
+      font-size: 1.2rem;
+    }
+
+    /* ── Section label ── */
+    .section-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #9F67FF;
+      margin-bottom: 1rem;
+    }
+    .section-eyebrow::before {
+      content: '';
+      display: block;
+      width: 1.5rem;
+      height: 1px;
+      background: #9F67FF;
+    }
+
+    /* ── Search bar ── */
+    .search-input {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(124,58,237,0.3);
+      border-radius: 0.625rem;
+      padding: 0.75rem 1rem 0.75rem 2.75rem;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.9rem;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+    .search-input:focus {
+      border-color: rgba(124,58,237,0.7);
+      box-shadow: 0 0 0 3px rgba(124,58,237,0.15);
+    }
+    .search-input::placeholder { color: rgba(148,163,184,0.6); }
+
+    /* ── Topic cards ── */
+    .topic-card {
+      background: rgba(13, 20, 38, 0.85);
+      border: 1px solid rgba(124,58,237,0.18);
+      border-radius: 1.25rem;
+      padding: 1.75rem;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .topic-card::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(124,58,237,0.5), rgba(245,158,11,0.3), transparent);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .topic-card:hover {
+      border-color: rgba(124,58,237,0.45);
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(124,58,237,0.15), 0 4px 16px rgba(0,0,0,0.4);
+    }
+    .topic-card:hover::after { opacity: 1; }
+
+    .topic-card .card-glow {
+      position: absolute;
+      top: -40px; right: -40px;
+      width: 120px; height: 120px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(124,58,237,0.12) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .timestamp-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: rgba(124,58,237,0.15);
+      border: 1px solid rgba(124,58,237,0.3);
+      border-radius: 2rem;
+      padding: 0.25rem 0.75rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #9F67FF;
+      letter-spacing: 0.04em;
+    }
+    .timestamp-badge svg { width: 0.75rem; height: 0.75rem; }
+
+    .star-rating { display: flex; gap: 2px; }
+    .star-rating span { font-size: 0.7rem; }
+
+    .topic-number {
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(124,58,237,0.3), rgba(245,158,11,0.2));
+      border: 1px solid rgba(124,58,237,0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #9F67FF;
+      flex-shrink: 0;
+    }
+
+    .quote-block {
+      border-left: 2px solid rgba(245,158,11,0.5);
+      padding-left: 0.875rem;
+      margin: 0.5rem 0;
+      font-style: italic;
+      color: rgba(226,232,240,0.75);
+      font-size: 0.82rem;
+    }
+
+    .takeaway-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: rgba(245,158,11,0.1);
+      border: 1px solid rgba(245,158,11,0.25);
+      border-radius: 0.4rem;
+      padding: 0.3rem 0.75rem;
+      font-size: 0.78rem;
+      color: #FCD34D;
+      font-weight: 500;
+    }
+
+    /* ── No results ── */
+    #no-results {
+      display: none;
+      text-align: center;
+      padding: 3rem;
+      color: rgba(148,163,184,0.6);
+    }
+
+    /* ── Referral section ── */
+    .referral-card {
+      background: rgba(13, 20, 38, 0.9);
+      border: 1px solid rgba(245,158,11,0.3);
+      border-radius: 1.5rem;
+      padding: 3rem 2rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 0 80px rgba(245,158,11,0.08), 0 0 40px rgba(124,58,237,0.1);
+    }
+    .referral-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(245,158,11,0.08) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .referral-code-display {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(2rem, 6vw, 3.5rem);
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      background: linear-gradient(135deg, #FCD34D 0%, #F59E0B 50%, #9F67FF 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: none;
+      user-select: all;
+      cursor: pointer;
+    }
+
+    .copy-zone {
+      background: rgba(245,158,11,0.08);
+      border: 1px dashed rgba(245,158,11,0.35);
+      border-radius: 1rem;
+      padding: 1.5rem 2rem;
+      display: inline-block;
+      margin: 1.5rem 0;
+      min-width: 260px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .copy-zone:hover {
+      background: rgba(245,158,11,0.13);
+      border-color: rgba(245,158,11,0.55);
+    }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(6rem);
+      background: linear-gradient(135deg, #7C3AED, #5B21B6);
+      color: white;
+      padding: 0.75rem 1.5rem;
+      border-radius: 0.75rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      border: 1px solid rgba(159,103,255,0.5);
+      box-shadow: 0 8px 32px rgba(124,58,237,0.4);
+      z-index: 9999;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ── Divider ── */
+    .gradient-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(124,58,237,0.4), rgba(245,158,11,0.3), transparent);
+      margin: 0;
+    }
+
+    /* ── Mobile nav toggle ── */
+    #mobile-menu { display: none; }
+    #mobile-menu.open { display: block; }
+
+    /* ── Scroll fade-in ── */
+    .fade-in-up {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .fade-in-up.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .fade-in-up { opacity: 1; transform: none; transition: none; }
+      .star { animation: none; }
+      .orbital-ring { animation: none; }
+    }
+
+    /* ── Section spacing ── */
+    section { position: relative; z-index: 1; }
+  </style>
+</head>
+<body>
+
+<!-- Cosmic background -->
+<div class="cosmic-bg"></div>
+<div class="stars" id="stars"></div>
+
+<!-- Toast -->
+<div id="toast">
+  <svg viewBox="0 0 20 20" fill="currentColor" style="width:1rem;height:1rem;"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+  Referral code copied!
+</div>
+
+<!-- ═══ NAVBAR ═══ -->
+<nav>
+  <div class="max-w-6xl mx-auto px-5 py-4 flex items-center justify-between">
+    <!-- Logo -->
+    <a href="#" class="flex items-center gap-2">
+      <div style="width:2rem;height:2rem;border-radius:0.5rem;background:linear-gradient(135deg,#7C3AED,#F59E0B);display:flex;align-items:center;justify-content:center;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" style="width:1.1rem;height:1.1rem;"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </div>
+      <span class="logo-glow font-display text-xl font-bold text-white tracking-tight">Solstice</span>
+    </a>
+
+    <!-- Desktop menu -->
+    <div class="hidden md:flex items-center gap-8">
+      <a href="#overview" class="text-sm text-slate-400 hover:text-white transition-colors duration-200 font-medium">Overview</a>
+      <a href="#topics" class="text-sm text-slate-400 hover:text-white transition-colors duration-200 font-medium">Topics</a>
+      <a href="#referral" class="text-sm text-slate-400 hover:text-white transition-colors duration-200 font-medium">Referral</a>
+    </div>
+
+    <div class="hidden md:flex items-center gap-3">
+      <a href="https://app.solstice.finance" target="_blank" rel="noopener" class="btn-primary">
+        Launch App
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" style="width:0.85rem;height:0.85rem;"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+      </a>
+    </div>
+
+    <!-- Mobile hamburger -->
+    <button id="hamburger" class="md:hidden text-slate-300 hover:text-white" aria-label="Toggle menu">
+      <svg id="icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:1.5rem;height:1.5rem;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      <svg id="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:1.5rem;height:1.5rem;display:none;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+
+  <!-- Mobile menu -->
+  <div id="mobile-menu" class="md:hidden border-t border-purple-900/30">
+    <div class="px-5 py-4 flex flex-col gap-4">
+      <a href="#overview" class="text-sm text-slate-400 hover:text-white font-medium" onclick="closeMobileMenu()">Overview</a>
+      <a href="#topics" class="text-sm text-slate-400 hover:text-white font-medium" onclick="closeMobileMenu()">Topics</a>
+      <a href="#referral" class="text-sm text-slate-400 hover:text-white font-medium" onclick="closeMobileMenu()">Referral</a>
+      <a href="https://app.solstice.finance" target="_blank" rel="noopener" class="btn-primary w-fit">Launch App</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══ HERO ═══ -->
+<section id="home" style="min-height:92vh;display:flex;align-items:center;justify-content:center;padding:5rem 1.25rem 4rem;overflow:hidden;">
+  <!-- Orbital decorations -->
+  <div class="orbital-ring" style="--dur:40s;width:600px;height:600px;border-color:#7C3AED;top:50%;left:50%;margin-left:-300px;margin-top:-300px;position:absolute;"></div>
+  <div class="orbital-ring" style="--dur:65s;width:900px;height:900px;border-color:#F59E0B;top:50%;left:50%;margin-left:-450px;margin-top:-450px;position:absolute;"></div>
+
+  <div class="max-w-4xl mx-auto text-center relative z-10">
+    <div class="section-eyebrow justify-center" style="color:#F59E0B;">
+      <span style="background:#F59E0B;"></span>
+      Powered by Solana
+    </div>
+
+    <h1 class="hero-headline text-white mb-3">
+      <span class="grad-text">Solstice</span><br/>on Solana
+    </h1>
+
+    <p class="hero-sub grad-text-amber mb-6">The Yield Layer</p>
+
+    <p class="text-slate-400 text-base md:text-lg leading-relaxed max-w-2xl mx-auto mb-10" style="font-weight:400;">
+      Institutional-grade yield infrastructure built natively on Solana. Earn, borrow, and access the next generation of tokenized financial assets — all from a single protocol.
+    </p>
+
+    <div class="flex flex-wrap items-center justify-center gap-4">
+      <a href="#topics" class="btn-primary" style="padding:0.75rem 1.75rem;font-size:1rem;">
+        Explore Topics
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" style="width:0.9rem;height:0.9rem;"><path d="M8 3l5 5-5 5M3 8h10"/></svg>
+      </a>
+      <a href="#referral" class="btn-outline" style="padding:0.75rem 1.75rem;font-size:1rem;">
+        Use My Referral
+      </a>
+    </div>
+
+    <!-- Stats strip -->
+    <div class="mt-16 flex flex-wrap justify-center gap-8 md:gap-16">
+      <div class="text-center">
+        <div class="font-display text-2xl font-bold grad-text">5</div>
+        <div class="text-xs text-slate-500 mt-1 tracking-widest uppercase">Podcast Topics</div>
+      </div>
+      <div class="text-center">
+        <div class="font-display text-2xl font-bold grad-text-amber">Solana</div>
+        <div class="text-xs text-slate-500 mt-1 tracking-widest uppercase">Native Chain</div>
+      </div>
+      <div class="text-center">
+        <div class="font-display text-2xl font-bold" style="background:linear-gradient(135deg,#FCD34D,#9F67FF);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">USX</div>
+        <div class="text-xs text-slate-500 mt-1 tracking-widest uppercase">Stablecoin</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="gradient-divider"></div>
+
+<!-- ═══ ABOUT ═══ -->
+<section id="overview" style="padding:5rem 1.25rem;">
+  <div class="max-w-6xl mx-auto">
+    <div class="fade-in-up">
+      <div class="section-eyebrow">Protocol</div>
+      <h2 class="font-display text-3xl md:text-4xl font-bold text-white mb-4">
+        What is <span class="grad-text">Solstice?</span>
+      </h2>
+      <p class="text-slate-400 text-base md:text-lg leading-relaxed max-w-2xl mb-12">
+        Solstice is the yield infrastructure layer of Solana — combining a native stablecoin, a high-performance vault system, and tokenized real-world assets into one seamless protocol.
+      </p>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-5 fade-in-up">
+      <!-- Card 1 -->
+      <div class="about-card">
+        <div class="about-icon" style="background:rgba(124,58,237,0.2);">💎</div>
+        <h3 class="font-semibold text-white mb-2" style="font-size:1.05rem;">USX Stablecoin</h3>
+        <p class="text-slate-400 text-sm leading-relaxed">A battle-tested, overcollateralized stablecoin pegged to the US dollar, purpose-built for the Solana DeFi ecosystem and instant global settlement.</p>
+      </div>
+      <!-- Card 2 -->
+      <div class="about-card">
+        <div class="about-icon" style="background:rgba(245,158,11,0.15);">⚡</div>
+        <h3 class="font-semibold text-white mb-2" style="font-size:1.05rem;">YieldVault</h3>
+        <p class="text-slate-400 text-sm leading-relaxed">Institutional-grade yield strategies deployed directly on Solana. Deposit once, earn continuously — with transparent on-chain performance tracking.</p>
+      </div>
+      <!-- Card 3 -->
+      <div class="about-card">
+        <div class="about-icon" style="background:rgba(159,103,255,0.2);">🌐</div>
+        <h3 class="font-semibold text-white mb-2" style="font-size:1.05rem;">Tokenized Assets</h3>
+        <p class="text-slate-400 text-sm leading-relaxed">Bringing pre-IPO equities, real-world assets, and global capital markets on-chain — accessible to anyone with a Solana wallet, anywhere in the world.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="gradient-divider"></div>
+
+<!-- ═══ PODCAST TOPICS ═══ -->
+<section id="topics" style="padding:5rem 1.25rem;">
+  <div class="max-w-6xl mx-auto">
+    <!-- Heading -->
+    <div class="fade-in-up mb-10">
+      <div class="section-eyebrow">Podcast</div>
+      <h2 class="font-display text-3xl md:text-4xl font-bold text-white mb-3">
+        Key Topics from the<br/><span class="grad-text">Solstice Podcast</span>
+      </h2>
+      <p class="text-slate-400 max-w-xl">Explore every major discussion from the episode — from tokenized stocks to global financial inclusion and regulatory change.</p>
+    </div>
+
+    <!-- Search bar -->
+    <div class="relative max-w-lg mb-10 fade-in-up">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position:absolute;left:0.875rem;top:50%;transform:translateY(-50%);width:1rem;height:1rem;color:rgba(148,163,184,0.6);">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input type="text" id="search" class="search-input" placeholder="Search topics, timestamps, or keywords…" />
+    </div>
+
+    <!-- Topics grid -->
+    <div id="topics-grid" class="grid gap-6">
+
+      <!-- Topic 1 -->
+      <div class="topic-card fade-in-up" data-topic="tokenized stocks next major crypto narrative trillion dollar market blockchain real-world assets equities pre-ipo spacex anthropic stablecoins">
+        <div class="card-glow"></div>
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+          <div class="flex items-center gap-3 flex-wrap">
+            <div class="topic-number">01</div>
+            <span class="timestamp-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              13:08 — 16:45
+            </span>
+            <div class="star-rating">
+              <span>⭐</span><span>⭐</span><span>⭐</span><span>⭐</span><span>⭐</span>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="font-display text-xl font-bold text-white mb-1">Tokenized Stocks Are the Next Major Crypto Narrative</h3>
+        <p class="text-slate-500 text-sm mb-4" style="font-style:italic;">Why Tokenized Stocks Could Be Crypto's Next Trillion-Dollar Market</p>
+
+        <p class="text-slate-300 text-sm leading-relaxed mb-4">
+          This is the single most educational part of the podcast because it explains where the crypto industry may be heading after cryptocurrencies and stablecoins. Arun describes crypto's evolution as a series of product-market-fit waves. First came Bitcoin and Ethereum, proving decentralized digital assets could exist. Then stablecoins became the bridge between traditional finance and crypto by providing digital dollars that businesses and individuals actually use every day.
+        </p>
+        <p class="text-slate-300 text-sm leading-relaxed mb-4">
+          The next logical step is bringing real-world assets — especially private company shares and public equities — onto blockchain networks. Instead of buying stocks only through traditional brokers, investors could own blockchain-native versions that trade 24/7, settle instantly, and can be accessed globally. The panel emphasizes that demand for companies like SpaceX and Anthropic existed months before their IPOs, with institutional partners already asking whether tokenized versions would become available.
+        </p>
+        <p class="text-slate-300 text-sm leading-relaxed mb-5">
+          This isn't just another speculative crypto trend. It's about expanding financial access to assets that have traditionally been available only to wealthy investors or specific jurisdictions. Blockchain isn't replacing financial assets — it is becoming the infrastructure that distributes them more efficiently.
+        </p>
+
+        <div class="space-y-2 mb-5">
+          <div class="quote-block">"The next logical phase is to have pre-IPO stocks."</div>
+          <div class="quote-block">"We're seeing stocks starting to take the limelight."</div>
+          <div class="quote-block">"Capital formation on-chain."</div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 items-center">
+          <span class="takeaway-pill">
+            <svg viewBox="0 0 16 16" fill="currentColor" style="width:0.7rem;height:0.7rem;"><path d="M8 1l1.5 3.5L13 5l-2.5 2.5.6 3.5L8 9.5 4.9 11l.6-3.5L3 5l3.5-.5z"/></svg>
+            Crypto's future is less about creating new assets, more about bringing existing financial assets on-chain.
+          </span>
+        </div>
+      </div>
+
+      <!-- Topic 2 (chronological order: 10:46) -->
+      <div class="topic-card fade-in-up" data-topic="spacex ipo crypto playbook defi tradfi token mechanics retail hype vesting supply market">
+        <div class="card-glow"></div>
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+          <div class="flex items-center gap-3 flex-wrap">
+            <div class="topic-number">02</div>
+            <span class="timestamp-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              10:46 — 13:08
+            </span>
+            <div class="star-rating">
+              <span>⭐</span><span>⭐</span><span>⭐</span><span>⭐</span><span style="opacity:0.35;">⭐</span>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="font-display text-xl font-bold text-white mb-1">SpaceX Borrowed the Crypto Playbook</h3>
+        <p class="text-slate-500 text-sm mb-4" style="font-style:italic;">How SpaceX Used Crypto-Style Market Mechanics</p>
+
+        <p class="text-slate-300 text-sm leading-relaxed mb-4">
+          One of the podcast's most interesting observations is that SpaceX's IPO closely resembled crypto token launches. The hosts compare employee vesting schedules, limited supply, market excitement, retail demand, and aggressive price discovery to the mechanics commonly seen in crypto markets.
+        </p>
+        <p class="text-slate-300 text-sm leading-relaxed mb-5">
+          Instead of treating crypto as something separate from traditional finance, they argue that one of the world's largest companies adopted strategies that crypto communities have refined over years. Retail hype, scarcity, locked supply, and viral attention combined to create one of the largest IPO events in history. Whether intentional or not, the panel argues that traditional finance is increasingly borrowing ideas from crypto markets — suggesting the influence now flows in both directions.
+        </p>
+
+        <div class="space-y-2 mb-5">
+          <div class="quote-block">"This is the DeFi playbook, but TradFi scale."</div>
+          <div class="quote-block">"They learned from us."</div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <span class="takeaway-pill">
+            <svg viewBox="0 0 16 16" fill="currentColor" style="width:0.7rem;height:0.7rem;"><path d="M8 1l1.5 3.5L13 5l-2.5 2.5.6 3.5L8 9.5 4.9 11l.6-3.5L3 5l3.5-.5z"/></svg>
+            Traditional finance is adopting mechanisms pioneered in crypto markets.
+          </span>
+        </div>
+      </div>
+
+      <!-- Topic 3 -->
+      <div class="topic-card fade-in-up" data-topic="tokenized stocks global access financial inclusion serbia brokerage barriers crypto wallets stablecoins">
+        <div class="card-glow"></div>
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+          <div class="flex items-center gap-3 flex-wrap">
+            <div class="topic-number">03</div>
+            <span class="timestamp-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              22:33 — 25:10
+            </span>
+            <div class="star-rating">
+              <span>⭐</span><span>⭐</span><span>⭐</span><span>⭐</span><span style="opacity:0.35;">⭐</span>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="font-display text-xl font-bold text-white mb-1">Why Tokenized Stocks Matter More Outside the United States</h3>
+        <p class="text-slate-500 text-sm mb-4" style="font-style:italic;">Financial Access Is a Global Problem</p>
+
+        <p class="text-slate-300 text-sm leading-relaxed mb-4">
+          Simon introduces one of the strongest real-world arguments for tokenized assets. Many people living in developed countries assume everyone can easily open brokerage accounts and purchase U.S. stocks. In reality, millions of people face regulatory barriers, banking limitations, expensive brokerage fees, or simply lack access altogether.
+        </p>
+        <p class="text-slate-300 text-sm leading-relaxed mb-5">
+          He explains that in countries like Serbia, buying U.S. stocks has historically been complicated or nearly impossible. Through crypto wallets, however, users can complete a few simple steps, purchase stablecoins, and gain exposure to tokenized stocks without navigating traditional financial systems. The discussion shifts blockchain's purpose from replacing finance to expanding access to finance — providing financial inclusion for people previously excluded from global capital markets.
+        </p>
+
+        <div class="space-y-2 mb-5">
+          <div class="quote-block">"This feels innovative."</div>
+          <div class="quote-block">"This actually solves problems."</div>
+          <div class="quote-block">"People that haven't been able to buy stocks..."</div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <span class="takeaway-pill">
+            <svg viewBox="0 0 16 16" fill="currentColor" style="width:0.7rem;height:0.7rem;"><path d="M8 1l1.5 3.5L13 5l-2.5 2.5.6 3.5L8 9.5 4.9 11l.6-3.5L3 5l3.5-.5z"/></svg>
+            Blockchain removes geographic barriers to investing.
+          </span>
+        </div>
+      </div>
+
+      <!-- Topic 4 -->
+      <div class="topic-card fade-in-up" data-topic="ownership exposure investors shares voting rights dividends synthetic derivatives etf cfds price movement liquidity">
+        <div class="card-glow"></div>
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+          <div class="flex items-center gap-3 flex-wrap">
+            <div class="topic-number">04</div>
+            <span class="timestamp-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              16:45 — 22:22
+            </span>
+            <div class="star-rating">
+              <span>⭐</span><span>⭐</span><span>⭐</span><span>⭐</span><span style="opacity:0.35;">⭐</span>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="font-display text-xl font-bold text-white mb-1">Investors Care More About Exposure Than Ownership</h3>
+        <p class="text-slate-500 text-sm mb-4" style="font-style:italic;">Do Investors Really Need to Own the Asset?</p>
+
+        <p class="text-slate-300 text-sm leading-relaxed mb-4">
+          This segment explores one of finance's biggest philosophical questions. The hosts debate whether tokenized shares must legally represent ownership of underlying stock. Many users simply want price exposure rather than shareholder rights. If someone can trade the price movement of SpaceX, they may not care about dividends or voting rights.
+        </p>
+        <p class="text-slate-300 text-sm leading-relaxed mb-5">
+          The panel also notes that synthetic exposure already exists throughout traditional finance via derivatives, CFDs, ETFs, and futures. Blockchain simply introduces another way to access financial exposure. The discussion ultimately suggests that liquidity and accessibility may matter more to many investors than legal ownership — challenging traditional assumptions about what investors actually value.
+        </p>
+
+        <div class="space-y-2 mb-5">
+          <div class="quote-block">"Does it even matter?"</div>
+          <div class="quote-block">"People are asking: is it real?"</div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <span class="takeaway-pill">
+            <svg viewBox="0 0 16 16" fill="currentColor" style="width:0.7rem;height:0.7rem;"><path d="M8 1l1.5 3.5L13 5l-2.5 2.5.6 3.5L8 9.5 4.9 11l.6-3.5L3 5l3.5-.5z"/></svg>
+            For many traders, access to price movement matters more than formal ownership.
+          </span>
+        </div>
+      </div>
+
+      <!-- Topic 5 -->
+      <div class="topic-card fade-in-up" data-topic="regulation accredited investor rules crypto coinbase brian armstrong retail access policy change financial rules">
+        <div class="card-glow"></div>
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+          <div class="flex items-center gap-3 flex-wrap">
+            <div class="topic-number">05</div>
+            <span class="timestamp-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              28:30 — 30:00
+            </span>
+            <div class="star-rating">
+              <span>⭐</span><span>⭐</span><span>⭐</span><span>⭐</span><span style="opacity:0.35;">⭐</span>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="font-display text-xl font-bold text-white mb-1">Crypto Is Changing Financial Regulation</h3>
+        <p class="text-slate-500 text-sm mb-4" style="font-style:italic;">Crypto Is Winning the Regulatory Debate</p>
+
+        <p class="text-slate-300 text-sm leading-relaxed mb-4">
+          Near the end of the transcript, Ryan argues that crypto is influencing financial regulation itself. Historically, accredited investor laws limited access to private investments, claiming to protect retail investors. However, the overwhelming public demand for SpaceX demonstrates that many retail investors simply want equal access to investment opportunities.
+        </p>
+        <p class="text-slate-300 text-sm leading-relaxed mb-5">
+          Ryan references comments from Coinbase CEO Brian Armstrong suggesting these restrictions may become increasingly difficult to justify. The discussion reframes crypto not as an alternative financial system, but as pressure forcing traditional finance to become more open. Rather than replacing Wall Street, blockchain may be pushing it toward greater accessibility — connecting blockchain innovation to long-term changes in financial policy.
+        </p>
+
+        <div class="space-y-2 mb-5">
+          <div class="quote-block">"We're winning the argument."</div>
+          <div class="quote-block">"Get access to your financial future."</div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <span class="takeaway-pill">
+            <svg viewBox="0 0 16 16" fill="currentColor" style="width:0.7rem;height:0.7rem;"><path d="M8 1l1.5 3.5L13 5l-2.5 2.5.6 3.5L8 9.5 4.9 11l.6-3.5L3 5l3.5-.5z"/></svg>
+            Crypto's greatest impact may be changing financial rules rather than replacing finance itself.
+          </span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- No results -->
+    <div id="no-results">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:3rem;height:3rem;margin:0 auto 1rem;color:rgba(124,58,237,0.4);"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <p class="text-lg font-semibold text-slate-500 mb-1">No topics found</p>
+      <p class="text-sm text-slate-600">Try a different keyword</p>
+    </div>
+
+  </div>
+</section>
+
+<div class="gradient-divider"></div>
+
+<!-- ═══ REFERRAL ═══ -->
+<section id="referral" style="padding:5rem 1.25rem;">
+  <div class="max-w-2xl mx-auto">
+    <div class="fade-in-up text-center mb-8">
+      <div class="section-eyebrow justify-center" style="color:#F59E0B;"><span style="background:#F59E0B;"></span>Exclusive</div>
+      <h2 class="font-display text-3xl md:text-4xl font-bold text-white mb-3">My Referral Code</h2>
+      <p class="text-slate-400">Use my referral code and unlock special benefits when you join Solstice on Solana.</p>
+    </div>
+
+    <div class="referral-card fade-in-up">
+      <div style="display:inline-flex;align-items:center;justify-content:center;width:3.5rem;height:3.5rem;border-radius:50%;background:linear-gradient(135deg,rgba(245,158,11,0.2),rgba(124,58,237,0.2));border:1px solid rgba(245,158,11,0.3);margin-bottom:1.5rem;font-size:1.5rem;">🎁</div>
+
+      <p class="text-slate-400 text-sm mb-4">Click to copy your code</p>
+
+      <div class="copy-zone" id="copy-zone" onclick="copyCode()" title="Click to copy">
+        <div class="referral-code-display">1YtsUVXmhd</div>
+      </div>
+
+      <p class="text-slate-400 text-sm mb-6">or use the button below</p>
+
+      <button class="btn-amber" onclick="copyCode()" id="copy-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:1rem;height:1rem;"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+        Copy Code
+      </button>
+
+      <div style="margin-top:2rem;padding-top:2rem;border-top:1px solid rgba(245,158,11,0.15);">
+        <div class="flex flex-wrap justify-center gap-6">
+          <div class="text-center">
+            <div style="font-size:1.5rem;font-weight:700;background:linear-gradient(135deg,#FCD34D,#F59E0B);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-family:'Syne',sans-serif;">Bonus</div>
+            <div class="text-xs text-slate-500 mt-0.5">Yield Boost</div>
+          </div>
+          <div style="width:1px;background:rgba(245,158,11,0.15);"></div>
+          <div class="text-center">
+            <div style="font-size:1.5rem;font-weight:700;background:linear-gradient(135deg,#FCD34D,#F59E0B);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-family:'Syne',sans-serif;">Priority</div>
+            <div class="text-xs text-slate-500 mt-0.5">Early Access</div>
+          </div>
+          <div style="width:1px;background:rgba(245,158,11,0.15);"></div>
+          <div class="text-center">
+            <div style="font-size:1.5rem;font-weight:700;background:linear-gradient(135deg,#FCD34D,#F59E0B);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-family:'Syne',sans-serif;">Free</div>
+            <div class="text-xs text-slate-500 mt-0.5">To Join</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-6 text-center fade-in-up">
+      <a href="https://app.solstice.finance" target="_blank" rel="noopener" class="btn-primary" style="padding:0.75rem 2rem;font-size:1rem;margin:0 auto;">
+        Go to Solstice App
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" style="width:0.9rem;height:0.9rem;"><path d="M7 3l5 5-5 5M2 8h10"/></svg>
+      </a>
+    </div>
+  </div>
+</section>
+
+<div class="gradient-divider"></div>
+
+<!-- ═══ FOOTER ═══ -->
+<footer style="padding:2.5rem 1.25rem 3rem;position:relative;z-index:1;">
+  <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+    <div class="flex items-center gap-2">
+      <div style="width:1.5rem;height:1.5rem;border-radius:0.375rem;background:linear-gradient(135deg,#7C3AED,#F59E0B);display:flex;align-items:center;justify-content:center;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" style="width:0.85rem;height:0.85rem;"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </div>
+      <span class="font-display font-bold text-white text-sm tracking-tight">Solstice</span>
+      <span class="text-slate-600 text-sm">· The Yield Layer on Solana</span>
+    </div>
+
+    <div class="flex items-center gap-6">
+      <a href="#overview" class="text-slate-600 hover:text-slate-400 text-xs transition-colors">Overview</a>
+      <a href="#topics" class="text-slate-600 hover:text-slate-400 text-xs transition-colors">Topics</a>
+      <a href="#referral" class="text-slate-600 hover:text-slate-400 text-xs transition-colors">Referral</a>
+      <a href="https://app.solstice.finance" target="_blank" rel="noopener" class="text-slate-600 hover:text-slate-400 text-xs transition-colors">App ↗</a>
+    </div>
+
+    <p class="text-slate-700 text-xs">© 2025 Solstice Finance. Not financial advice.</p>
+  </div>
+</footer>
+
+<script>
+  /* ── Star field ── */
+  (function() {
+    const container = document.getElementById('stars');
+    const count = window.innerWidth < 600 ? 60 : 120;
+    for (let i = 0; i < count; i++) {
+      const star = document.createElement('div');
+      star.className = 'star';
+      const size = Math.random() * 1.8 + 0.5;
+      const dur = (Math.random() * 4 + 2).toFixed(1);
+      const delay = (Math.random() * 5).toFixed(1);
+      const minOp = (Math.random() * 0.1 + 0.05).toFixed(2);
+      const maxOp = (Math.random() * 0.5 + 0.3).toFixed(2);
+      star.style.cssText = `
+        width:${size}px;height:${size}px;
+        left:${Math.random()*100}%;top:${Math.random()*100}%;
+        --dur:${dur}s;--delay:${delay}s;
+        --min-op:${minOp};--max-op:${maxOp};
+        opacity:${minOp};
+      `;
+      container.appendChild(star);
+    }
+  })();
+
+  /* ── Mobile nav ── */
+  const hamburger = document.getElementById('hamburger');
+  const mobileMenu = document.getElementById('mobile-menu');
+  const iconOpen = document.getElementById('icon-open');
+  const iconClose = document.getElementById('icon-close');
+
+  hamburger.addEventListener('click', () => {
+    const isOpen = mobileMenu.classList.toggle('open');
+    iconOpen.style.display = isOpen ? 'none' : 'block';
+    iconClose.style.display = isOpen ? 'block' : 'none';
+  });
+
+  function closeMobileMenu() {
+    mobileMenu.classList.remove('open');
+    iconOpen.style.display = 'block';
+    iconClose.style.display = 'none';
+  }
+
+  /* ── Search filter ── */
+  const searchInput = document.getElementById('search');
+  const cards = document.querySelectorAll('.topic-card');
+  const noResults = document.getElementById('no-results');
+
+  searchInput.addEventListener('input', function() {
+    const query = this.value.toLowerCase().trim();
+    let visible = 0;
+
+    cards.forEach(card => {
+      const text = (card.textContent + ' ' + (card.dataset.topic || '')).toLowerCase();
+      const match = !query || text.includes(query);
+      card.style.display = match ? '' : 'none';
+      if (match) visible++;
+    });
+
+    noResults.style.display = visible === 0 ? 'block' : 'none';
+  });
+
+  /* ── Copy code ── */
+  let toastTimeout;
+  function copyCode() {
+    navigator.clipboard.writeText('1YtsUVXmhd').catch(() => {
+      // fallback
+      const ta = document.createElement('textarea');
+      ta.value = '1YtsUVXmhd';
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    });
+
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => toast.classList.remove('show'), 2800);
+
+    // Button feedback
+    const btn = document.getElementById('copy-btn');
+    btn.innerHTML = `<svg viewBox="0 0 20 20" fill="currentColor" style="width:1rem;height:1rem;"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg> Copied!`;
+    setTimeout(() => {
+      btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:1rem;height:1rem;"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg> Copy Code`;
+    }, 2200);
+  }
+
+  /* ── Scroll fade-in ── */
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+
+  document.querySelectorAll('.fade-in-up').forEach((el, i) => {
+    el.style.transitionDelay = `${(i % 4) * 80}ms`;
+    observer.observe(el);
+  });
+</script>
+</body>
+</html>
